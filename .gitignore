@@ -10,3 +10,5 @@ uploads/
 test-results/
 playwright-report/
 backend/data/
+deploy/backups/
+deploy/.env
