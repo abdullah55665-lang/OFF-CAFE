@@ -41,8 +41,15 @@ def store_live(db: Session, store: Store) -> dict:
                          .order_by(BusinessDay.business_date.desc())).scalars().first()
     result = {"store_id": store.id, "name_ar": store.name_ar, "name_en": store.name_en, "code": store.code,
               "sales_source": store.sales_source, "business_date": None, "day_status": None}
+    devices = db.execute(select(Device).where(Device.store_id == store.id, Device.status == "approved")).scalars().all()
+    now = datetime.now(UTC)
+    online = sum(1 for d in devices if d.last_seen_at and now - d.last_seen_at < timedelta(minutes=3))
+    result.update({"devices_total": len(devices), "devices_online": online})
     if day is None:
-        return out(result | {"net_sales": ZERO, "gross_sales": ZERO})
+        zeros = {k: ZERO for k in ("net_sales", "gross_sales", "cash_sales", "card_sales", "platform_sales", "refunds",
+                                    "discounts", "consumption_total", "expenses", "withdrawals", "cancelled_value")}
+        return out(result | zeros | {"order_count": 0, "open_orders": 0, "pending_approvals": 0, "active_staff": 0,
+                                     "alerts": {}, "by_source": {}})
     f = compute(db, store, day)
     closing = db.execute(select(Closing).where(Closing.business_day_id == day.id, Closing.status != "superseded")
                          .order_by(Closing.version.desc())).scalars().first()
@@ -57,9 +64,6 @@ def store_live(db: Session, store: Store) -> dict:
     expenses = db.execute(select(func.coalesce(func.sum(CashMovement.amount), 0)).where(
         CashMovement.business_day_id == day.id, CashMovement.direction == "out",
         CashMovement.type != "withdrawal", CashMovement.status.in_(("recorded", "confirmed")))).scalar()
-    devices = db.execute(select(Device).where(Device.store_id == store.id, Device.status == "approved")).scalars().all()
-    now = datetime.now(UTC)
-    online = sum(1 for d in devices if d.last_seen_at and now - d.last_seen_at < timedelta(minutes=3))
     result.update({
         "business_date": day.business_date, "day_status": day.status, "day_opened_at": day.opened_at,
         "gross_sales": f["gross_sales"], "net_sales": f["net_sales"], "discounts": f["discounts"],
@@ -73,8 +77,7 @@ def store_live(db: Session, store: Store) -> dict:
         "closing_status": closing.status if closing else None, "closing_id": closing.id if closing else None,
         "variance": closing.variance if closing and closing.variance is not None else None,
         "open_orders": orders_open, "pending_approvals": pending, "active_staff": active_staff,
-        "alerts": alerts, "by_source": f.get("by_source", {}), "devices_total": len(devices),
-        "devices_online": online,
+        "alerts": alerts, "by_source": f.get("by_source", {}),
     })
     return out(result)
 

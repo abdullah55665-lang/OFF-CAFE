@@ -49,6 +49,13 @@ def register_device(body: DeviceRegisterIn, ctx: Ctx = Depends(get_ctx), db: Ses
     return {"device": device_out(dev), "device_token": token}
 
 
+@router.get("/public/stores")
+def public_stores(db: Session = Depends(get_db)):
+    """Names only, so a new device can choose its store before anyone signs in."""
+    return [{"id": s.id, "name_ar": s.name_ar, "name_en": s.name_en}
+            for s in db.execute(select(Store).where(Store.active.is_(True)).order_by(Store.id)).scalars()]
+
+
 @router.get("/devices/me")
 def device_me(ctx: Ctx = Depends(get_ctx), db: Session = Depends(get_db)):
     if ctx.device is None:
