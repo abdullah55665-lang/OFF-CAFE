@@ -110,30 +110,46 @@ Software exposes and blocks manipulation inside the system. Do not claim it elim
 
 ## 2. Owner decisions
 
-### 2.1 Fixed: do not re-decide
+### 2.1 Terms used in this document
 
-- **D-1 Cancellation after kitchen print needs an Owner-level person.** Once an order has been sent to the kitchen, only an Owner-level account can approve cancelling it or removing or reducing an item. There is no supervisor or manager override. The same applies to cancelling a paid receipt and to refunds, unless the owner later sets a threshold.
+- **Master Owner:** the owner's main account. It holds every right. Nobody can restrict, disable or delete it. It is the only account that grants or revokes rights and changes approval thresholds.
+- **Approver:** any user to whom the Master Owner has granted a specific approval right (D-9). "Approval" anywhere in this document means approval by the Master Owner or by an approver who holds that exact right for that store and amount.
+- **Partner:** a person the Master Owner marks as an owner or partner, so that the cash they take from a drawer is recorded as a withdrawal (section 9.3). Being a partner gives no approval right by itself.
+
+### 2.2 Fixed decisions: do not re-decide
+
+- **D-1 Cancellation after kitchen print needs approval.** Once an order has been sent to the kitchen, cancelling it or removing or reducing an item needs approval from a user holding the right "Approve cancellation after kitchen print". The same applies to cancelling a paid receipt and to refunds, each with its own right. At first only the Master Owner holds these rights, until he grants them to someone (D-9).
 - **D-2 Before kitchen print** the cashier may remove items freely. Every removal is still logged.
-- **D-3 Owner-level withdrawals are not expenses** (section 9.3).
+- **D-3 Owner and partner withdrawals are not expenses** (section 9.3).
 - **D-4 Net daily sales is calculated by SALMA, never typed.** An optional "declared" figure only shows the difference (section 10.3).
-- **D-5 One individual login per person.** No shared accounts, no shared PINs, and no staff device ever signed in as an Owner-level account.
+- **D-5 One individual login per person.** No shared accounts and no shared PINs. No staff device is ever signed in as the Master Owner.
 - **D-6 Every worker has their own user.** Every action shows who did it, on which device, and when.
 - **D-7 Blocked closing.** A closing cannot be approved as reconciled when the counted cash is less than what the day's records require (section 10.5).
 
-### 2.2 Changed from v2: owner confirms in Phase 0, defaults apply meanwhile
-
-**D-8 Business day.**
-- v2 fixed the cutover at 01:00 for all stores. But the Z reports for 1 Dec were printed at 01:18, and LATE NIGHT very likely trades after 01:00. A fixed 01:00 cut splits one working shift and one card batch across two business days and creates false mismatches every night.
-- Default now: a store's business day opens with its first shift and ends when its daily closing is submitted.
-- A per-store hard cutover (default 06:00 Asia/Dubai) turns any day still open into an "unclosed day" exception.
+**D-8 Business day** (confirmed by the owner on 2 Dec 2026).
+- All three restaurants close every night between 00:00 and 03:00 Asia/Dubai.
+- A store's business day opens with its first shift and ends when its daily closing is submitted. Sales between midnight and the closing belong to the evening's business date.
+- If the closing has not been submitted by 03:00 (configurable per store), the owner gets a high alert: "closing late".
+- At a hard cutover of 05:00 (configurable per store), a day still open becomes an "unclosed day" exception, and later sales go to the next business date.
 - Every record stores its UTC timestamp and its business date.
-- Ask the owner for each store's real closing time.
+- Do not use a fixed 01:00 cut. The Z reports for 1 Dec were printed at 01:18, so a fixed cut would split one shift and one card batch across two days.
 
-**D-9 Owner-level people.**
-- v2 named "Boss Ali" as the single owner. The paper sheet and notes show Boss Ali (also written "Abohamid"), Boss Abdullah and a third boss taking food or cash.
-- Support one or more Owner-level accounts (owner and partners). Each has a personal login and MFA. Withdrawals are tracked per person. Store visibility can be set per person if needed.
+**D-9 Rights are granted by the Master Owner** (confirmed by the owner on 2 Dec 2026).
+- Every approval is a separate right that the Master Owner grants to a named user from his own account. The rights include:
+  - approve cancellation after kitchen print;
+  - approve refund; approve cancelling a paid receipt;
+  - clear a cash shortage;
+  - approve consumption above allowance;
+  - approve a discount above the limit; approve a price change;
+  - approve a payment-method change;
+  - approve a cash-out above the limit;
+  - confirm partner withdrawals on another partner's behalf (off by default);
+  - register devices; manage beneficiaries; manage employees.
+- Each grant can be limited to one or more stores, to a maximum amount, and to an expiry date (for example, "Store manager of OFF CAFE may approve refunds up to AED 50 until 31 Dec").
+- Every grant and revoke needs the Master Owner's step-up authentication. It is logged, and it shows in his daily report.
 - Nobody approves their own request.
-- Ask the owner who the Owner-level people are, and which of them may approve cancellations and refunds.
+- An approval is never made on the device that raised the request. Approvers approve from their own registered personal device (DEV-03).
+- Only the Master Owner can create approvers, change thresholds, or change the rights of another user who has approval rights.
 
 ### 2.3 Inputs required before each phase
 
@@ -149,7 +165,7 @@ Stop and ask if any of these is missing. Never invent them.
   - Talabat, Noon and BeanZ accounts.
 - **People:**
   - employee list per store with roles;
-  - the Owner-level people;
+  - who are partners (9.3), and which approval rights the Master Owner will grant at the start, to whom (D-9);
   - the people allowed to eat without paying, with any allowance.
 - **Samples:** one statement or export per platform (Talabat, Noon, BeanZ), plus one Network merchant-portal export or settlement statement.
 - **Closing sheets:** photos of the paper closing sheet for each restaurant.
@@ -176,7 +192,7 @@ Do not start a later phase early, and do not deliver a wide, shallow system.
 |---|---|---|
 | **0. Audit and tripwire** | Loyverse audit; the 7,000 vs 5,000 investigation (5.3); VPS inspection; hardware inventory; read-only Loyverse sync; instant alerts on refunds, cancelled receipts and number gaps; daily report; optional kitchen-print capture (5.5) | Receives a phone alert within 1 minute of a test refund. Receives a written answer, with numbers, to "where does the difference come from?" |
 | **1. Foundation** | Stores, people, roles, devices, sessions, attendance, append-only audit log with hash chain, Telegram channel, owner dashboard shell, Arabic/English | Logs in from his iPhone, sees three stores, searches the audit log, receives a test alert on Telegram |
-| **2. Closing on Loyverse data** | Sales ledger fed by Loyverse; shifts; cash movements; owner-level withdrawals; expenses with photo and OCR; consumption register; Z report entry; platform day totals; blind cash count; hard block; closing PDF; optional packaging count | Each of the three stores closes digitally for 7 days. A cashier cannot close a wrong count without a recorded shortage. The PDF equals the database |
+| **2. Closing on Loyverse data** | Sales ledger fed by Loyverse; shifts; cash movements; owner and partner withdrawals; expenses with photo and OCR; consumption register; Z report entry; platform day totals; blind cash count; hard block; closing PDF; optional packaging count | Each of the three stores closes digitally for 7 days. A cashier cannot close a wrong count without a recorded shortage. The PDF equals the database |
 | **3. SALMA POS and kitchen** (pilot: OFF CAFE) | Catalogue import, order entry, drive-through car field, kitchen printing and KDS, payments, approval workflow, offline queue, device registration | Places, prints, pays and tries to cancel an order; the cancellation waits for his approval on his phone |
 | **4. Cards and delivery** | Terminal integration or exports, platform order intake, statement import, settlement tracking | Z reports and platform statements match, or raise exceptions with evidence |
 | **5. Intelligence** | Reconciliation engine across all sources, AI audit assistant, Arabic daily briefing, questions in Arabic over the data, full notification matrix | Every alert opens the evidence behind it. Asks a question in Arabic and gets a correct answer with its sources |
@@ -320,7 +336,7 @@ This closes the H3 blind spot before SALMA's POS exists.
 - Remove the Owner login from all staff devices. Give each employee their own PIN (check whether the Employee management add-on is needed).
 - Remove refund, "Cancel receipts" and "Void saved items in open tickets" from cashier roles.
 - Enable shifts with a mandatory cash count.
-- Change the Owner and Back Office passwords. Remove Dashboard and Back Office access from anyone who is not Owner-level.
+- Change the Owner and Back Office passwords. Remove Dashboard and Back Office access from anyone the owner has not chosen himself.
 - Kitchen rule: prepare only from a printed ticket, and keep tickets on the spike until closing.
 
 ---
@@ -348,16 +364,16 @@ This closes the H3 blind spot before SALMA's POS exists.
   4. opens the shift and enters opening cash (blind count if this is a handover);
   5. starts selling.
 
-  Use a fast personal PIN on registered devices. Require a full password plus MFA for the first login, for Owner-level users and for manager roles.
+  Use a fast personal PIN on registered devices. Require a full password plus MFA for the first login, for the Master Owner, approvers and manager roles.
 - **ACC-02 Auto-lock** after a short idle time. Switching user requires the new person's PIN. Every action is attributed to whoever's session is active.
 - **ACC-03 Attendance.** Record clock-in and clock-out per person per store. Overtime paid in cash (9.2) is checked against clocked hours; a payment without matching hours raises an alert.
 - **ACC-04 Lockout and alert** after repeated wrong PINs.
 
 ### 6.3 Devices
 
-- **DEV-01 Registration.** A device must be registered and approved by an Owner-level user before it can sell. Registration creates a device credential stored on the device. A device's name is not proof of identity.
+- **DEV-01 Registration.** A device must be registered and approved by the Master Owner, or a user holding the device-registration right, before it can sell. Registration creates a device credential stored on the device. A device's name is not proof of identity.
 - **DEV-02 Lost credential.** If the device credential is lost (browser data cleared, app reinstalled), the device must be re-registered and the owner is alerted. Attribute actions using the authenticated session, the device credential and server-side events together.
-- **DEV-03 Owner approvals** are accepted only from the owner's own registered devices, with step-up authentication (passkey or Face ID, or PIN plus MFA) for each approval.
+- **DEV-03 Approvals** are accepted only from the approver's own registered personal device, never from the device that raised the request, with step-up authentication (passkey or Face ID, or PIN plus MFA) for each approval.
 
 ### 6.4 Event record
 
@@ -385,7 +401,7 @@ This closes the H3 blind spot before SALMA's POS exists.
 ### 7.1 Catalogue and pricing
 
 - **POS-01** Categories, images, search, variants, modifiers and add-ons, quantity, special instructions, discounts, VAT, customer details.
-- **POS-02 Price lists per store and per channel** (in-store, drive-through, Talabat, Noon, BeanZ), because platform prices often differ from menu prices. Price changes are logged and approved by an Owner-level user.
+- **POS-02 Price lists per store and per channel** (in-store, drive-through, Talabat, Noon, BeanZ), because platform prices often differ from menu prices. Price changes are logged and approved by a user holding the price-change right.
 - **POS-03** Import the catalogue and prices from Loyverse for each store, in Arabic and English, keeping the Loyverse IDs.
 
 ### 7.2 Order types and drive-through
@@ -404,7 +420,7 @@ This closes the H3 blind spot before SALMA's POS exists.
 
 **States:**
 - Main path: Draft → Sent to kitchen (one or more kitchen rounds) → Paid → Completed.
-- Other outcomes: Pending owner decision, Cancelled, Refunded (full or partial), Settled as consumption.
+- Other outcomes: Pending approval, Cancelled, Refunded (full or partial), Settled as consumption.
 - Every terminal outcome is linked to the original order. Nothing is overwritten.
 
 **Rules:**
@@ -414,21 +430,21 @@ This closes the H3 blind spot before SALMA's POS exists.
 
 | Action | Before kitchen print | After kitchen print | After payment |
 |---|---|---|---|
-| Remove item or reduce quantity | Cashier, logged | Owner-level approval | Refund flow, Owner-level approval |
-| Cancel whole order | Cashier, logged | Owner-level approval | Refund flow, Owner-level approval |
-| Change price or apply discount | Within the configured limit, logged; above it, owner approval | Owner approval | Not allowed; use a refund |
+| Remove item or reduce quantity | Cashier, logged | Approval | Refund flow, approval |
+| Cancel whole order | Cashier, logged | Approval | Refund flow, approval |
+| Change price or apply discount | Within the configured limit, logged; above it, approval | Approval | Not allowed; use a refund |
 | Reprint (kitchen or receipt) | Logged | Logged, counted, alert if repeated | Logged |
 | Record remake or waste | — | Logged with reason; alert above a limit | Logged with reason |
 | Change payment method | — | — | Approval required, logged, only before closing |
 
-- **POS-10 Approval request.** Sent to every Owner-level person (configurable). It contains:
+- **POS-10 Approval request.** Sent to the Master Owner and to every user holding the matching right for that store and amount. It contains:
   - store, order, items and amount;
   - employee and device;
   - time since kitchen print;
   - a mandatory reason (pick list plus free text) and an optional photo.
 
   The owner approves or denies in one tap, with step-up authentication (DEV-03).
-- **POS-11 Pending orders.** Until decided, the order stays "Pending owner decision" and counts toward expected sales. The shift can be handed over provisionally, but it is not marked reconciled.
+- **POS-11 Pending orders.** Until decided, the order stays "Pending approval" and counts toward expected sales. The shift can be handed over provisionally, but it is not marked reconciled.
 - **POS-12 Approval inbox.**
   - Filter by store.
   - Bulk-approve or bulk-deny with a single step-up.
@@ -437,7 +453,7 @@ This closes the H3 blind spot before SALMA's POS exists.
 - **POS-13 No delete anywhere.** Corrections are linked reversal or adjustment events.
 - **POS-14 Open order control.**
   - An order sent to the kitchen and still unpaid after a configurable time (default 30 minutes for drive-through and takeaway) raises an alert.
-  - A shift cannot be marked reconciled while kitchen orders have no financial outcome. Each must be paid, settled as consumption, or cancelled with owner approval.
+  - A shift cannot be marked reconciled while kitchen orders have no financial outcome. Each must be paid, settled as consumption, or cancelled with approval.
 
 ### 7.4 Kitchen display and printing
 
@@ -549,7 +565,7 @@ SALMA keeps one fast entry screen for the cashier, but stores each entry under i
 
 ### 9.1 Staff and management consumption
 
-- **CON-01 Beneficiary list.** Owner-level users add, edit and deactivate beneficiaries.
+- **CON-01 Beneficiary list.** The Master Owner, or a user holding the right, can add, edit and deactivate beneficiaries.
   - Names the owner gave: Hamid, Khalfan, Abdullah, Boss Ali (written بوسعلي), and the employees.
   - Names on the 1 Dec sheet: Boss Ali, Boss Abdullah, a third "Boss", Saif, Mohammad, Maikel, Ishaq.
 
@@ -568,7 +584,7 @@ SALMA keeps one fast entry screen for the cashier, but stores each entry under i
 | Paid now | Normal sale with its real payment method |
 
 - **CON-04 Approval rules.**
-  - Each beneficiary has an allowance (daily or monthly) that is auto-approved. Above it, owner approval is needed.
+  - Each beneficiary has an allowance (daily or monthly) that is auto-approved. Above it, approval is needed.
   - Nobody approves their own consumption.
   - Consumption for anyone not on the list is blocked.
 - **CON-05 Reports:** total, by person, by store, by day and month, outstanding personal balances, complimentary total, unapproved items, and consumption as a percentage of sales.
@@ -584,7 +600,7 @@ SALMA keeps one fast entry screen for the cashier, but stores each entry under i
 | Wage or overtime paid in cash | Overtime 30, 45, 50; weekly wage 300 | Linked to the employee and checked against attendance. Cannot be recorded by the recipient alone |
 | Salary advance (سلف) | Siraj 100 | Creates a balance owed by the employee, shown until it is deducted |
 | Change or float adjustment | "Yesterday change" 70 | Reason required |
-| Owner-level withdrawal | Boss Ali 450 | See 9.3 |
+| Owner or partner withdrawal | Boss Ali 450 | See 9.3 |
 | Cash pay-in | Float top-up | Source and reason required |
 | Cash refund | Refund to a customer | Only through the approved refund flow |
 
@@ -592,9 +608,9 @@ SALMA keeps one fast entry screen for the cashier, but stores each entry under i
 - **CSH-02** The owner sets a per-type amount limit; above it, his approval is needed.
 - **CSH-03** Cash-outs entered after the blind cash count are flagged.
 
-### 9.3 Owner-level withdrawals
+### 9.3 Owner and partner withdrawals
 
-- **OWN-01** An Owner-level person may take any amount from any drawer at any time. This is equity drawn, not an expense, and it does not reduce reported profit.
+- **OWN-01** The Master Owner and each partner he designates may take any amount from any drawer at any time. This is equity drawn, not an expense, and it does not reduce reported profit.
 - **OWN-02 Confirmation.**
   - A withdrawal is valid only when that person confirms it from their own account: either they record it themselves, or the cashier enters it and they confirm it on their phone.
   - Until confirmed, it shows as "Unconfirmed owner withdrawal" and counts as a shortage risk.
@@ -658,7 +674,7 @@ All amounts are VAT-inclusive unless labelled otherwise.
 
 ```
 Expected cash = Opening cash + Cash sales + Cash pay-ins − Cash refunds
-                − All cash-outs (including confirmed owner-level withdrawals)
+                − All cash-outs (including confirmed owner and partner withdrawals)
 
 Variance = Counted cash − Expected cash
 ```
@@ -681,7 +697,7 @@ If evidence-based sales are lower than SALMA's net sales, money is missing. If t
 ### 10.4 Closing steps
 
 1. **Header:** store, business date, shift number, start and end, cashier, terminal, opening cash, closing timestamp.
-2. **Open-items check.** SALMA lists unpaid kitchen orders, pending owner approvals, unconfirmed owner withdrawals and unsynced offline devices. Each must be resolved or carried forward as an exception.
+2. **Open-items check.** SALMA lists unpaid kitchen orders, pending approvals, unconfirmed owner withdrawals and unsynced offline devices. Each must be resolved or carried forward as an exception.
 3. **Blind cash count.** The cashier enters notes and coins by denomination (AED 1000, 500, 200, 100, 50, 20, 10, 5; coins 1.00, 0.50, 0.25), and SALMA totals them. Expected cash stays hidden until the count is submitted. The count cannot be edited after expected cash is revealed; a recount is a new, recorded count.
 4. **Card machines:** Z report photo and confirmed total per terminal.
 5. **Delivery platforms:** day total and order count per platform terminal.
@@ -716,7 +732,7 @@ Columns: row number, receipt number, order number, time, source, type, employee,
 ### 10.7 Approval and versions
 
 - The flow is: cashier submits → automatic reconciliation → owner review → final close.
-- The supervisor may review and comment, but only an Owner-level person clears a shortage.
+- The supervisor may review and comment, but only the Master Owner, or a user holding the "clear a cash shortage" right, clears a shortage.
 - Each step is recorded.
 - A submitted closing cannot be edited; a correction creates a new version with full history.
 
@@ -835,7 +851,7 @@ Software cannot record an order nobody typed. Reduce and detect it this way:
 - **Live tiles:**
   - total, gross and net sales across the three stores;
   - cash, card and platform sales; refunds; discounts;
-  - consumption; expenses; owner-level withdrawals;
+  - consumption; expenses; owner and partner withdrawals;
   - expected vs counted cash; unreconciled shifts; pending approvals;
   - active employees; open and cancelled orders;
   - kitchen and printer status; settlement status; critical alerts.
@@ -845,11 +861,13 @@ Software cannot record an order nobody typed. Reduce and detect it this way:
 
 ### 11.7 Roles and permissions
 
-- **Roles:** Owner-level (one or more people, D-9), General Manager, Store Manager, Supervisor, Cashier, Kitchen, Accountant, Auditor (read-only). Permissions are configurable and enforced server-side.
-- Only Owner-level users can approve post-kitchen cancellations, refunds, shortages and owner withdrawals.
-- No role at all can delete history, edit the ledger, change expected cash or delete audit events.
+- **Roles:** Master Owner, General Manager, Store Manager, Supervisor, Cashier, Kitchen, Accountant, Auditor (read-only). A role is only a starting template. The real access of each user is the set of rights the Master Owner has given them, enforced server-side on every request.
+- **PRM-01 Permissions screen (Master Owner only).** A grid of users × rights × stores, with per-grant amount limit and expiry. Grant or revoke in one tap, with step-up authentication. Each user's page shows their current rights and the full grant history.
+- **PRM-02 Approval rights are never in a role by default.** Every approval right listed in D-9 must be granted to a named person, so the owner always knows exactly who can approve what.
+- **PRM-03 Approval checks.** At approval time the server checks four things: the approver holds the right, for that store, within the amount limit, and the grant has not expired. It also checks that the approver did not raise the request.
+- **PRM-04 Changes are visible.** Every grant, revoke and expiry is an audit event and appears in the Master Owner's daily report.
+- No role and no grant can delete history, edit the ledger, change expected cash or delete audit events.
 - Nobody approves their own restricted action.
-- Only Owner-level users change Owner permissions and approval thresholds.
 
 ### 11.8 Reports
 
@@ -859,7 +877,7 @@ Software cannot record an order nobody typed. Reduce and detect it this way:
 - Consumption.
 - Expenses by category and supplier; supplier balances.
 - Employee balances (advances, personal accounts).
-- Owner-level withdrawals per person.
+- Owner and partner withdrawals per person.
 - **Monthly P&L per store:** net sales − cost of goods (estimated until inventory exists) − expenses − wages. Owner withdrawals are excluded.
 - **VAT summary for the accountant:** output VAT from sales, and input VAT from supplier tax invoices with TRN.
 - Every report exports to CSV, Excel and PDF.
@@ -913,7 +931,7 @@ Software cannot record an order nobody typed. Reduce and detect it this way:
 - **Practice:** follow OWASP. That means:
   - strong password hashing;
   - individual accounts;
-  - MFA for Owner-level and privileged roles;
+  - MFA for the Master Owner, approvers and privileged roles;
   - step-up authentication for approvals;
   - secure sessions and CSRF protection;
   - input validation;
@@ -976,7 +994,7 @@ Write automated unit, integration, security and end-to-end tests. Report only te
 18. Three stores operate at the same time.
 
 **Business day and PDF**
-19. Business day (D-8): a sale at 00:30 and a sale at 01:30, both before that night's closing, belong to the same business day. A sale after the closing belongs to the next one.
+19. Business day (D-8): sales at 23:30, 00:30 and 02:30, all before that night's closing, belong to the same business date. A sale after the closing belongs to the next date. No closing by 03:00 raises the "closing late" alert. At 05:00 an unclosed day becomes an exception.
 20. The closing PDF equals the database totals, in Arabic and English.
 
 **Operations**
@@ -999,13 +1017,20 @@ Write automated unit, integration, security and end-to-end tests. Report only te
 
 **Device and approval security**
 31. A device goes offline while the others stay online: alert. A device's local data is wiped: re-registration is required.
-32. An owner approval requires step-up authentication. An approval from an unregistered device is refused.
+32. An approval requires step-up authentication. An approval from an unregistered device is refused.
 
 **Anomaly checks**
 33. An overtime cash-out without matching attendance raises an alert.
 34. An unconfirmed owner withdrawal counts as a shortage risk until it is confirmed.
 35. An AI answer to an Arabic question equals the direct query result, and the AI cannot change any record.
 36. A packaging-count mismatch raises an alert.
+
+**Permissions (D-9)**
+37. The Master Owner grants the right "approve refund" to a store manager for OFF CAFE, up to AED 50.
+   - The manager approves a 40 refund at OFF CAFE: allowed.
+   - The same manager tries a 60 refund, a refund at LATE NIGHT, their own request, and a request after the grant has expired: each one is refused.
+   - Every attempt is logged.
+38. A user who is not the Master Owner tries to grant or change a right: refused, and the Master Owner is alerted.
 
 ### 12.6 Migration and parallel run
 
@@ -1036,7 +1061,7 @@ Write automated unit, integration, security and end-to-end tests. Report only te
 
 - Three restaurants are configured. Every employee has a personal login, and there are no shared or Owner logins on staff devices.
 - Every order shows its creator, device, time, car reference where relevant, kitchen history, payment and any cancellation attempt.
-- No order can be cancelled after a kitchen print without Owner-level approval, and every attempt alerts the owner.
+- No order can be cancelled after a kitchen print without approval from a user holding that right, and every attempt alerts the owner.
 - **Cash:** expected cash is calculated, the count is blind, and a short count cannot be closed as reconciled.
 - Each card terminal and each delivery platform reconciles independently.
 - **Consumption and cash-outs:** consumption is recorded per beneficiary. Expenses, overtime, advances, reimbursements and owner withdrawals are separate and evidenced.
@@ -1052,14 +1077,15 @@ Write automated unit, integration, security and end-to-end tests. Report only te
 The agent proceeds on these defaults and asks the owner to confirm each one during Phase 0.
 
 - [ ] Menu prices include 5% VAT.
-- [ ] **Owner-level people.** Who they are: Boss Ali (Abohamid)? Boss Abdullah? the third "Boss" on the sheet? Which of them approve cancellations and refunds (D-9)?
-- [ ] **Business day (D-8).** It closes with the store's closing, with a hard cutover at 06:00. What is each store's real closing time, especially LATE NIGHT?
+- [x] **Approval rights** are part of the permissions system and are granted by the Master Owner from his main account (D-9). Confirmed 2 Dec 2026.
+- [x] **Closing time.** All stores close daily between 00:00 and 03:00. Late-closing alert at 03:00, hard cutover at 05:00 (D-8). Confirmed 2 Dec 2026.
+- [ ] **Partners.** Who the Master Owner marks as partners for withdrawals (Boss Ali / Abohamid? Boss Abdullah? the third "Boss" on the sheet?). The owner sets this in the app.
 - [ ] The "names" column on the paper sheet (total 212 on 1 Dec) is food taken without payment, not cash sales.
 - [ ] "Net daily sales" on the paper sheet is copied from a Loyverse report, not calculated by the cashier. Which report, which device, which time window?
 - [ ] Talabat, Noon and BeanZ sales are not rung into Loyverse today and are not part of the paper sheet's net sales.
 - [ ] A car plate is required on every drive-through order.
 - [ ] The cash shortage tolerance is AED 5, and the unpaid kitchen order alert fires after 30 minutes.
-- [ ] Cashiers may give no discount without owner approval.
+- [ ] Cashiers may give no discount without approval.
 - [ ] Staff meal allowance per employee per day: the owner sets it (default none: every item needs approval).
 - [ ] Second channel for critical alerts: Telegram.
 - [ ] Pilot store for SALMA's POS: OFF CAFE.
